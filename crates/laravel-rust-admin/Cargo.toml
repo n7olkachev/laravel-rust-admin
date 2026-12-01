@@ -1,0 +1,36 @@
+[package]
+name = "laravel-rust-admin"
+description = "Admin panel framework for Laravel for Rust: auto-generated CRUD tables, forms, actions, and dashboard widgets from your models."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "../../README.md"
+include = ["src/**", "dist/**", "build.rs", "Cargo.toml", "README.md", "LICENSE"]
+
+[features]
+default = []
+sqlite = ["laravel-rust/database-sqlite"]
+postgres = ["laravel-rust/database-postgres"]
+mysql = ["laravel-rust/database-mysql"]
+
+[package.metadata.docs.rs]
+features = ["sqlite"]
+
+[dependencies]
+futures-util.workspace = true
+laravel-rust = { workspace = true, features = ["database"] }
+laravel-rust-admin-macros = { version = "0.0.1", path = "../laravel-rust-admin-macros" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+laravel-rust = { workspace = true, features = ["database-sqlite", "minijinja"] }
+tokio.workspace = true
+

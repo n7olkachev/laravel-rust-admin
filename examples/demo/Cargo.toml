@@ -1,0 +1,14 @@
+[package]
+name = "laravel-rust-admin-demo"
+description = "A small shop's back office, built with laravel-rust-admin."
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+futures-util.workspace = true
+laravel-rust = { workspace = true, features = ["database-sqlite"] }
+laravel-rust-admin = { path = "../../crates/laravel-rust-admin", features = ["sqlite"] }
+serde.workspace = true

@@ -1,0 +1,2572 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>laravel-rust-admin · An admin panel for Laravel for Rust</title>
+    <meta
+      name="description"
+      content="Describe your models as resources, add one service provider, and your Laravel for Rust application serves a back office at /admin."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2327272a'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.4'%3E%3Crect x='8' y='9' width='16' height='14' rx='3'/%3E%3Cpath d='M14 9v14'/%3E%3C/g%3E%3C/svg%3E"
+    />
+    <script>
+      // Pick the appearance before the first paint, so a dark page never flashes white.
+      (() => {
+        let saved;
+        try {
+          saved = localStorage.getItem('laravel-rust-admin.docs.theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <style>
+      @font-face {
+        font-family: 'Inter Variable';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('assets/inter-latin-wght-normal.woff2') format('woff2-variations');
+      }
+
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --bg-soft: #fafafa;
+        --fg: #3f3f46;
+        --strong: #18181b;
+        --muted: #71717a;
+        --faint: #a1a1aa;
+        --line: rgb(24 24 27 / 0.1);
+        --line-strong: rgb(24 24 27 / 0.16);
+        --card: #ffffff;
+        --chip: rgb(24 24 27 / 0.05);
+        --accent: #27272a;
+        --accent-fg: #ffffff;
+        --code-bg: #ffffff;
+        --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 30px 60px -20px rgb(0 0 0 / 0.22);
+        --glow: rgb(24 24 27 / 0.06);
+        --good: #059669;
+        --t-comment: #a1a1aa;
+        --t-string: #0f766e;
+        --t-keyword: #7c3aed;
+        --t-type: #0369a1;
+        --t-attr: #b45309;
+        --t-macro: #be185d;
+        --t-number: #c2410c;
+      }
+
+      html[data-theme='dark'] {
+        color-scheme: dark;
+        --bg: #18181b;
+        --bg-soft: #1f1f23;
+        --fg: #d4d4d8;
+        --strong: #ffffff;
+        --muted: #a1a1aa;
+        --faint: #71717a;
+        --line: rgb(255 255 255 / 0.1);
+        --line-strong: rgb(255 255 255 / 0.18);
+        --card: rgb(255 255 255 / 0.04);
+        --chip: rgb(255 255 255 / 0.08);
+        --accent: #ffffff;
+        --accent-fg: #18181b;
+        --code-bg: #111113;
+        --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 30px 60px -20px rgb(0 0 0 / 0.8);
+        --glow: rgb(255 255 255 / 0.07);
+        --good: #34d399;
+        --t-comment: #71717a;
+        --t-string: #5eead4;
+        --t-keyword: #c4b5fd;
+        --t-type: #7dd3fc;
+        --t-attr: #fcd34d;
+        --t-macro: #f9a8d4;
+        --t-number: #fdba74;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+        scroll-behavior: smooth;
+        scroll-padding-top: 5rem;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family:
+          'Inter Variable',
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+        font-size: 1rem;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      p,
+      ul,
+      ol,
+      figure,
+      pre {
+        margin: 0;
+      }
+
+      ul,
+      ol {
+        padding: 0;
+        list-style: none;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+
+      code,
+      pre,
+      kbd,
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 0.375rem;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+      }
+
+      /* A screenshot comes in both appearances. Only the one that matches the page is shown. */
+      .for-dark,
+      html[data-theme='dark'] .for-light {
+        display: none;
+      }
+
+      html[data-theme='dark'] .for-dark {
+        display: block;
+      }
+
+      /* ---------- Navigation ---------- */
+
+      .nav {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        border-bottom: 1px solid var(--line);
+        background: color-mix(in srgb, var(--bg) 82%, transparent);
+        backdrop-filter: saturate(1.4) blur(12px);
+        -webkit-backdrop-filter: saturate(1.4) blur(12px);
+      }
+
+      .nav .wrap {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        height: 3.5rem;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        color: var(--strong);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 0.375rem;
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 0.25rem;
+        margin-left: auto;
+      }
+
+      .nav-links a {
+        padding: 0.375rem 0.625rem;
+        border-radius: 0.5rem;
+        color: var(--muted);
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-decoration: none;
+      }
+
+      .nav-links a:hover {
+        background: var(--chip);
+        color: var(--strong);
+      }
+
+      .icon-button {
+        display: grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .icon-button:hover {
+        background: var(--chip);
+        color: var(--strong);
+      }
+
+      html[data-theme='dark'] .icon-moon,
+      html[data-theme='light'] .icon-sun {
+        display: none;
+      }
+
+      /* ---------- Hero ---------- */
+
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 5.5rem 0 0;
+        text-align: center;
+      }
+
+      .hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(60rem 30rem at 50% 62%, var(--glow), transparent 70%);
+        pointer-events: none;
+      }
+
+      .hero .wrap {
+        position: relative;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.25rem 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--muted);
+        font-size: 0.8125rem;
+        font-weight: 500;
+      }
+
+      .pill i {
+        width: 0.375rem;
+        height: 0.375rem;
+        border-radius: 50%;
+        background: #f59e0b;
+      }
+
+      h1 {
+        max-width: 18ch;
+        margin: 1.5rem auto 0;
+        color: var(--strong);
+        font-size: clamp(2.5rem, 6vw, 4.25rem);
+        font-weight: 600;
+        line-height: 1.04;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+
+      .hero-lead {
+        max-width: 40rem;
+        margin: 1.5rem auto 0;
+        color: var(--muted);
+        font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+        line-height: 1.55;
+        text-wrap: pretty;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-top: 2.25rem;
+      }
+
+      .command {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        max-width: 100%;
+        padding: 0.375rem 0.375rem 0.375rem 1rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 0.75rem;
+        background: var(--card);
+        color: var(--strong);
+        font-size: 0.875rem;
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+      }
+
+      .command code {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .command .prompt {
+        color: var(--faint);
+        user-select: none;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        height: 2.75rem;
+        padding: 0 1.125rem;
+        border: 1px solid transparent;
+        border-radius: 0.75rem;
+        background: var(--accent);
+        color: var(--accent-fg);
+        font-size: 0.9375rem;
+        font-weight: 500;
+        text-decoration: none;
+      }
+
+      .button:hover {
+        opacity: 0.88;
+      }
+
+      .hero-note {
+        margin-top: 1rem;
+        color: var(--faint);
+        font-size: 0.8125rem;
+      }
+
+      .hero-shot {
+        max-width: 68rem;
+        margin: 4rem auto 0;
+      }
+
+      /* ---------- Screenshots ---------- */
+
+      .shot {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line-strong);
+        border-radius: 0.875rem;
+        background: var(--card);
+        box-shadow: var(--shadow);
+      }
+
+      .shot-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        height: 2.25rem;
+        padding: 0 0.875rem;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg-soft);
+      }
+
+      .shot-bar i {
+        width: 0.625rem;
+        height: 0.625rem;
+        border-radius: 50%;
+        background: var(--line-strong);
+      }
+
+      .shot-bar span {
+        margin: 0 auto;
+        padding: 0.125rem 0.75rem;
+        border-radius: 0.375rem;
+        background: var(--chip);
+        color: var(--muted);
+        font-size: 0.75rem;
+        transform: translateX(-1.25rem);
+      }
+
+      .hero-shot .shot {
+        border-bottom: 0;
+        border-radius: 0.875rem 0.875rem 0 0;
+      }
+
+      /* ---------- Facts ---------- */
+
+      .facts {
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        background: var(--bg-soft);
+      }
+
+      .facts ul {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .facts li {
+        padding: 2rem 1.5rem;
+        border-left: 1px solid var(--line);
+      }
+
+      .facts li:first-child {
+        border-left: 0;
+        padding-left: 0;
+      }
+
+      .facts strong {
+        display: block;
+        color: var(--strong);
+        font-size: 2rem;
+        font-weight: 600;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .facts span {
+        display: block;
+        margin-top: 0.5rem;
+        color: var(--muted);
+        font-size: 0.875rem;
+        line-height: 1.45;
+      }
+
+      /* ---------- Sections ---------- */
+
+      section {
+        padding: 6.5rem 0;
+      }
+
+      section.soft {
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        background: var(--bg-soft);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--muted);
+        font-size: 0.8125rem;
+        font-weight: 500;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 1rem;
+        height: 1px;
+        background: var(--line-strong);
+      }
+
+      h2 {
+        max-width: 22ch;
+        margin-top: 0.875rem;
+        color: var(--strong);
+        font-size: clamp(1.875rem, 3.6vw, 2.75rem);
+        font-weight: 600;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+
+      .lead {
+        max-width: 40rem;
+        margin-top: 1.125rem;
+        color: var(--muted);
+        font-size: 1.125rem;
+        line-height: 1.55;
+        text-wrap: pretty;
+      }
+
+      h3 {
+        color: var(--strong);
+        font-size: 1.5rem;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+
+      .text p {
+        margin-top: 0.875rem;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+
+      .text code,
+      .lead code,
+      .hero-lead code,
+      .note code,
+      .what code,
+      li code,
+      .card code {
+        padding: 0.125em 0.35em;
+        border-radius: 0.3125rem;
+        background: var(--chip);
+        color: var(--strong);
+        font-size: 0.875em;
+        white-space: nowrap;
+      }
+
+      .checks {
+        display: grid;
+        gap: 0.625rem;
+        margin-top: 1.25rem;
+      }
+
+      .checks li {
+        position: relative;
+        padding-left: 1.75rem;
+        color: var(--fg);
+        font-size: 0.9375rem;
+        line-height: 1.5;
+      }
+
+      .checks li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.3125rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--good) 16%, transparent);
+      }
+
+      .checks li::after {
+        content: '';
+        position: absolute;
+        left: 0.3125rem;
+        top: 0.5625rem;
+        width: 0.375rem;
+        height: 0.25rem;
+        border-left: 1.5px solid var(--good);
+        border-bottom: 1.5px solid var(--good);
+        transform: rotate(-45deg);
+      }
+
+      /* ---------- The tour ---------- */
+
+      .showcase {
+        margin-top: 3.5rem;
+      }
+
+      .showcase-notes {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2rem 2.5rem;
+        margin-top: 2.5rem;
+      }
+
+      .note h3 {
+        color: var(--strong);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0;
+      }
+
+      .note p {
+        margin-top: 0.375rem;
+        color: var(--muted);
+        font-size: 0.9375rem;
+        line-height: 1.5;
+      }
+
+      .feature {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        align-items: center;
+        gap: 4rem;
+        margin-top: 6.5rem;
+      }
+
+      .feature.flip {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      }
+
+      .feature.flip .text {
+        order: 2;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem;
+        margin-top: 6.5rem;
+      }
+
+      .gallery figcaption {
+        margin-top: 1rem;
+      }
+
+      .gallery figcaption strong {
+        display: block;
+        color: var(--strong);
+        font-size: 0.9375rem;
+        font-weight: 600;
+      }
+
+      .gallery figcaption span {
+        display: block;
+        margin-top: 0.25rem;
+        color: var(--muted);
+        font-size: 0.9375rem;
+        line-height: 1.5;
+      }
+
+      .phones {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 2rem;
+      }
+
+      .phone {
+        flex: 0 1 15rem;
+        min-width: 0;
+        padding: 0.4375rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 2rem;
+        background: var(--card);
+        box-shadow: var(--shadow);
+      }
+
+      .phone img {
+        width: 100%;
+        border-radius: 1.5625rem;
+      }
+
+      .phone:nth-child(2) {
+        margin-top: 2.5rem;
+      }
+
+      /* ---------- Code ---------- */
+
+      .step {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 17fr);
+        gap: 3rem;
+        padding: 3.5rem 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .step:first-of-type {
+        margin-top: 3.5rem;
+      }
+
+      .step .text {
+        align-self: start;
+        position: sticky;
+        top: 5rem;
+      }
+
+      .num {
+        display: inline-grid;
+        place-items: center;
+        min-width: 1.75rem;
+        height: 1.75rem;
+        margin-bottom: 1rem;
+        padding: 0 0.5rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 0.5rem;
+        color: var(--muted);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .code {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 0.875rem;
+        background: var(--code-bg);
+      }
+
+      .code-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        height: 2.5rem;
+        padding: 0 0.5rem 0 1rem;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      .copy {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        height: 1.75rem;
+        padding: 0 0.5rem;
+        border: 0;
+        border-radius: 0.375rem;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-family:
+          'Inter Variable',
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          sans-serif;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .copy:hover {
+        background: var(--chip);
+        color: var(--strong);
+      }
+
+      .copy[data-copied] {
+        color: var(--good);
+      }
+
+      pre {
+        overflow: auto;
+        padding: 1rem 1.25rem 1.25rem;
+        color: var(--strong);
+        font-size: 0.8rem;
+        line-height: 1.7;
+        tab-size: 4;
+      }
+
+      .t-comment {
+        color: var(--t-comment);
+      }
+      .t-string {
+        color: var(--t-string);
+      }
+      .t-keyword {
+        color: var(--t-keyword);
+      }
+      .t-type {
+        color: var(--t-type);
+      }
+      .t-attr {
+        color: var(--t-attr);
+      }
+      .t-macro {
+        color: var(--t-macro);
+      }
+      .t-number {
+        color: var(--t-number);
+      }
+
+      .result {
+        margin-top: 1.25rem;
+      }
+
+      .result-label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 0.75rem 0.25rem;
+        color: var(--muted);
+        font-size: 0.8125rem;
+        font-weight: 500;
+      }
+
+      /* ---------- Under the hood ---------- */
+
+      .flow {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.15fr) auto minmax(0, 1fr);
+        align-items: stretch;
+        gap: 1rem;
+        margin-top: 3.5rem;
+      }
+
+      .card {
+        padding: 1.5rem;
+        border: 1px solid var(--line);
+        border-radius: 0.875rem;
+        background: var(--card);
+      }
+
+      .card h3 {
+        color: var(--strong);
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+      }
+
+      .card p {
+        margin-top: 0.5rem;
+        color: var(--muted);
+        font-size: 0.9375rem;
+        line-height: 1.55;
+        text-wrap: pretty;
+      }
+
+      .card .tag {
+        display: block;
+        margin-bottom: 0.75rem;
+        color: var(--faint);
+        font-size: 0.75rem;
+        font-weight: 500;
+      }
+
+      .node.main {
+        border-color: var(--line-strong);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.25);
+      }
+
+      .node ul {
+        display: grid;
+        gap: 0.375rem;
+        margin-top: 0.875rem;
+        color: var(--fg);
+        font-size: 0.875rem;
+      }
+
+      .node li {
+        position: relative;
+        padding-left: 0.875rem;
+        line-height: 1.5;
+      }
+
+      .node li::before {
+        content: '·';
+        position: absolute;
+        left: 0.125rem;
+        color: var(--faint);
+      }
+
+      .arrow {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        min-width: 4.5rem;
+        color: var(--faint);
+        font-size: 0.75rem;
+        text-align: center;
+      }
+
+      .arrow svg {
+        width: 2.5rem;
+        height: 1rem;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+      }
+
+      .grid-3.spaced {
+        margin-top: 3.5rem;
+      }
+
+      /* ---------- Tables of facts ---------- */
+
+      .rows {
+        margin-top: 3rem;
+        border-top: 1px solid var(--line);
+      }
+
+      .rows > div {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 8fr) 5.5rem;
+        align-items: baseline;
+        gap: 1.5rem;
+        padding: 1.125rem 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .rows .path {
+        color: var(--strong);
+        font-size: 0.875rem;
+      }
+
+      .rows .what {
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+
+      .rows .size {
+        color: var(--faint);
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      /* ---------- Status ---------- */
+
+      .status {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        margin-top: 3.5rem;
+      }
+
+      .status .card {
+        padding: 1.75rem;
+      }
+
+      .status h3 {
+        font-size: 1.125rem;
+      }
+
+      .todo {
+        display: grid;
+        gap: 0.875rem;
+        margin-top: 1.25rem;
+      }
+
+      .todo li {
+        position: relative;
+        padding-left: 1.75rem;
+        font-size: 0.9375rem;
+        line-height: 1.5;
+      }
+
+      .todo li::before {
+        content: '';
+        position: absolute;
+        left: 0.125rem;
+        top: 0.375rem;
+        width: 0.75rem;
+        height: 0.75rem;
+        border: 1.5px solid var(--faint);
+        border-radius: 50%;
+      }
+
+      .todo strong,
+      .checks strong {
+        color: var(--strong);
+        font-weight: 600;
+      }
+
+      .question {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+        gap: 2.5rem;
+      }
+
+      .question ol {
+        display: grid;
+        gap: 1.25rem;
+        counter-reset: question;
+      }
+
+      .question li {
+        position: relative;
+        padding-left: 2.25rem;
+        counter-increment: question;
+        font-size: 0.9375rem;
+        line-height: 1.55;
+      }
+
+      .question li::before {
+        content: counter(question);
+        position: absolute;
+        left: 0;
+        top: 0.0625rem;
+        display: grid;
+        place-items: center;
+        width: 1.375rem;
+        height: 1.375rem;
+        border-radius: 50%;
+        background: var(--chip);
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+
+      /* ---------- Try it, and the footer ---------- */
+
+      .try {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        margin-top: 3rem;
+      }
+
+      footer {
+        padding: 2.5rem 0 3.5rem;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+
+      footer .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 1rem 2rem;
+      }
+
+      footer p {
+        max-width: 44rem;
+      }
+
+      /* ---------- A screenshot, enlarged ---------- */
+
+      dialog {
+        max-width: min(96vw, 90rem);
+        max-height: 94vh;
+        padding: 0;
+        border: 1px solid var(--line-strong);
+        border-radius: 0.875rem;
+        background: var(--bg);
+        overflow: hidden;
+        cursor: zoom-out;
+      }
+
+      dialog::backdrop {
+        background: rgb(0 0 0 / 0.72);
+      }
+
+      dialog img {
+        width: auto;
+        max-width: 100%;
+        max-height: 94vh;
+      }
+
+      /* ---------- Smaller screens ---------- */
+
+      @media (max-width: 60rem) {
+        section {
+          padding: 4.5rem 0;
+        }
+
+        .nav-links {
+          display: none;
+        }
+
+        .nav .icon-button {
+          margin-left: auto;
+        }
+
+        .facts ul {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .facts li:nth-child(odd) {
+          border-left: 0;
+          padding-left: 0;
+        }
+
+        .facts li:nth-child(n + 3) {
+          border-top: 1px solid var(--line);
+        }
+
+        .feature,
+        .step,
+        .question {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 2rem;
+        }
+
+        .feature {
+          margin-top: 4.5rem;
+        }
+
+        .feature.flip .text {
+          order: 0;
+        }
+
+        .step .text {
+          position: static;
+        }
+
+        .showcase-notes,
+        .grid-3,
+        .gallery,
+        .status,
+        .try {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .gallery {
+          margin-top: 4.5rem;
+        }
+
+        .flow {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .arrow {
+          flex-direction: row;
+          min-height: 2rem;
+        }
+
+        .arrow svg {
+          transform: rotate(90deg);
+        }
+
+        .rows > div {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0.25rem;
+        }
+
+        .phones {
+          gap: 0.75rem;
+        }
+
+        .phone {
+          border-radius: 1.25rem;
+          padding: 0.25rem;
+        }
+
+        .phone img {
+          border-radius: 1rem;
+        }
+
+        .shot-bar span {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+      /* ---------- Screenshots in part, and the smaller pieces ---------- */
+
+      /* A screenshot can be shown in part. `--zoom` enlarges it, and `--x` and `--y` say how much
+         of it, in percent of its own size, is left out on the left and at the top. */
+      .shot-view {
+        display: block;
+        overflow: hidden;
+        position: relative;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        appearance: none;
+        aspect-ratio: var(--ratio, 16 / 10);
+        cursor: zoom-in;
+      }
+
+      .shot-view img {
+        width: calc(var(--zoom, 1) * 100%);
+        max-width: none;
+        transform: translate(calc(var(--x, 0) * -1%), calc(var(--y, 0) * -1%));
+      }
+
+      .shot-view:focus-visible,
+      .phone:focus-visible {
+        outline-offset: -3px;
+      }
+
+      /* One screenshot over the corner of another. */
+      .stack {
+        position: relative;
+        padding: 0 2.5rem 3rem 0;
+      }
+
+      .stack .inset {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 41%;
+      }
+
+      /* The same screenshot in both appearances, cut along a diagonal. */
+      .split .over {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        clip-path: polygon(64% 0, 100% 0, 100% 100%, 50% 100%);
+      }
+
+      /* The two figures share their rows, so that their captions start on one line. */
+      .gallery {
+        gap: 0 2rem;
+      }
+
+      .gallery figure {
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+        min-width: 0;
+      }
+
+      .gallery .media {
+        display: grid;
+        align-items: center;
+      }
+
+      button.phone {
+        display: block;
+        font: inherit;
+        appearance: none;
+        cursor: zoom-in;
+      }
+
+      .button svg,
+      .copy svg {
+        flex: none;
+      }
+
+      .steps {
+        margin-top: 3.5rem;
+      }
+
+      .steps .step:first-child {
+        margin-top: 0;
+      }
+
+      .step .code + .code,
+      .step .code + .aside,
+      .step .aside + .code {
+        margin-top: 1.25rem;
+      }
+
+      .aside {
+        color: var(--muted);
+        font-size: 0.9375rem;
+        line-height: 1.55;
+        text-wrap: pretty;
+      }
+
+      .aside strong {
+        color: var(--strong);
+        font-weight: 600;
+      }
+
+      .text .checks {
+        margin-top: 1.25rem;
+      }
+
+      .step .text p + p {
+        margin-top: 0.75rem;
+      }
+
+      .step .text p {
+        font-size: 0.9375rem;
+        line-height: 1.6;
+      }
+
+      .step h3 {
+        font-size: 1.25rem;
+      }
+
+      .seams h3 .mono {
+        font-size: 0.9375rem;
+      }
+
+      .rows .path {
+        overflow-wrap: anywhere;
+      }
+
+      .rows .size {
+        text-align: right;
+      }
+
+      .stamp {
+        color: var(--faint);
+      }
+
+      .card .checked {
+        margin-top: 1.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--line);
+        font-size: 0.875rem;
+      }
+
+      .try {
+        align-items: start;
+      }
+
+      .hero-note a,
+      footer a {
+        text-decoration-color: var(--line-strong);
+        text-underline-offset: 0.2em;
+      }
+
+      .hero-note a:hover,
+      footer a:hover {
+        color: var(--strong);
+      }
+
+      @media (max-width: 60rem) {
+        .feature.flip {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .stack {
+          padding: 0 1.25rem 3rem 0;
+        }
+
+        .stack .inset {
+          width: 48%;
+        }
+
+        .try {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .gallery figure + figure {
+          margin-top: 3rem;
+        }
+
+        .rows .size {
+          text-align: left;
+        }
+
+        pre {
+          font-size: 0.75rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+              <path d="M10 4.5v15" />
+            </svg>
+          </span>
+          laravel-rust-admin
+        </a>
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#tour">Tour</a>
+          <a href="#code">Code</a>
+          <a href="#inside">Inside</a>
+          <a href="#safe">Safety</a>
+          <a href="#status">Status</a>
+          <a href="#try">Try it</a>
+          <a href="https://github.com/n7olkachev/laravel-rust-admin">GitHub</a>
+        </nav>
+        <button class="icon-button" id="theme" type="button" aria-label="Switch between the light and dark appearance">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="top">
+      <div class="hero">
+        <div class="wrap">
+          <span class="pill"><i aria-hidden="true"></i>Early preview, built against laravel-rust 0.1</span>
+          <h1>An admin panel for Laravel for Rust</h1>
+          <p class="hero-lead">
+            Describe your models as resources, add one service provider, and your application serves a back office at
+            <code>/admin</code>: tables, forms, actions, a dashboard and ⌘K search. The frontend is compiled into the
+            crate, so your application needs no Node.
+          </p>
+          <div class="hero-actions">
+            <div class="command">
+              <span class="prompt" aria-hidden="true">$</span>
+              <code id="run-command">cargo run -p laravel-rust-admin-demo</code>
+              <button class="copy" type="button" data-copy="#run-command">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <a class="button" href="#tour">
+              Take the tour
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+          </div>
+          <p class="hero-note">
+            From a checkout of <a href="https://github.com/n7olkachev/laravel-rust-admin">the repository</a>. The demo is a small shop's back office on an
+            in-memory database, so there is nothing to set up.
+          </p>
+          <div class="hero-shot">
+            <figure class="shot">
+              <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8000/admin/resources/orders</span></div>
+              <button class="shot-view" type="button" data-zoom="orders" data-alt="The orders table of the demo: tabs with counts, a search box, filter chips, and a row for each order" aria-label="Enlarge the screenshot. The orders table of the demo: tabs with counts, a search box, filter chips, and a row for each order">
+                <img class="for-light" src="shots/orders-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                <img class="for-dark" src="shots/orders-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="facts">
+        <div class="wrap">
+          <ul>
+            <li>
+              <strong>1 derive</strong>
+              <span>turns a model into a table and a form.</span>
+            </li>
+            <li>
+              <strong>0 lines</strong>
+              <span>of JavaScript in your application, and no Node toolchain. The frontend ships inside the crate.</span>
+            </li>
+            <li>
+              <strong>79 tests</strong>
+              <span>20 boot a real application on SQLite, and 59 cover the browser app's logic.</span>
+            </li>
+            <li>
+              <strong>637 kB</strong>
+              <span>of frontend embedded in your binary: code, styles and fonts. Nothing loads from another host.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <section id="tour">
+        <div class="wrap">
+          <span class="eyebrow">The tour</span>
+          <h2>What you get at /admin</h2>
+          <p class="lead">
+            Every screenshot on this page is the demo in the repository: a shop with orders, customers and products.
+            The panel has a light and a dark appearance. Switch this page's, at the top right, and the screenshots
+            follow.
+          </p>
+
+          <div class="showcase">
+            <figure class="shot">
+              <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8000/admin/resources/orders?tab=pending&amp;filter[placed_at]=2026-11-17..&amp;sort=total&amp;dir=desc</span></div>
+              <button class="shot-view" type="button" data-zoom="bulk" data-alt="The orders table on its Pending tab, filtered by date and sorted by total, with three rows selected and a bar that offers Mark as paid and Delete" aria-label="Enlarge the screenshot. The orders table on its Pending tab, filtered by date and sorted by total, with three rows selected and a bar that offers Mark as paid and Delete">
+                <img class="for-light" src="shots/bulk-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                <img class="for-dark" src="shots/bulk-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+            <div class="showcase-notes">
+              <div class="note">
+                <h3>Search, filters and tabs</h3>
+                <p>
+                  A search box over the columns you choose, filter chips for choices, booleans, text and date ranges,
+                  and tabs that count their records.
+                </p>
+              </div>
+              <div class="note">
+                <h3>The URL is the state</h3>
+                <p>
+                  Tab, search, filters, sorting and page live in the query string, as in the address above. Bookmark a
+                  view, or paste it to a colleague.
+                </p>
+              </div>
+              <div class="note">
+                <h3>Columns from relationships</h3>
+                <p>
+                  Load a relationship in the resource's query, and a column can read <code>customer.name</code>.
+                </p>
+              </div>
+              <div class="note">
+                <h3>Bulk actions</h3>
+                <p>Select rows, and a bar offers your bulk actions and Delete.</p>
+              </div>
+              <div class="note">
+                <h3>CSV export</h3>
+                <p>
+                  Export downloads every record that matches the current view. It streams, so size is no limit, and
+                  cells a spreadsheet would run as formulas are neutralized.
+                </p>
+              </div>
+              <div class="note">
+                <h3>Eleven kinds of column</h3>
+                <p>
+                  Badges, currency, avatars, relative times, tags and more. Each user chooses which columns to show.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="text">
+              <h3>Forms that only save what your rules allow</h3>
+              <p>
+                The panel creates and updates records through the <code>#[laravel::input]</code> structs you name, and
+                through nothing else. Their rules run on every save, and their messages land under the fields.
+              </p>
+              <ul class="checks">
+                <li>A field the struct doesn't declare can't be written, whatever the browser sends.</li>
+                <li>Transforms run too. The demo lowercases an email before it's saved.</li>
+                <li>17 kinds of field, in sections of one to three columns.</li>
+                <li>A resource without an input struct is read-only.</li>
+              </ul>
+            </div>
+            <figure class="shot">
+              <button class="shot-view" type="button" data-zoom="form" data-alt="The form for a new customer, with a validation message under the email, the plan and the country" aria-label="Enlarge the screenshot. The form for a new customer, with a validation message under the email, the plan and the country" style="--ratio: 1.37; --zoom: 1.56; --x: 20.4; --y: 0">
+                <img class="for-light" src="shots/form-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                <img class="for-dark" src="shots/form-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+          </div>
+
+          <div class="feature flip">
+            <div class="text">
+              <h3>Actions that ask before they act</h3>
+              <p>
+                A row action runs on one record, and a bulk action on every selected one. Either can ask for
+                confirmation and collect fields first, which its handler reads.
+              </p>
+              <ul class="checks">
+                <li>
+                  <code>available_when</code> offers an action only where it applies. In the demo, only a paid order
+                  can be shipped.
+                </li>
+                <li>
+                  <code>authorize_action</code> says who may run it. The server checks both again when the action
+                  runs.
+                </li>
+                <li>The handler returns the message to show. If it fails, its error's message is shown instead.</li>
+              </ul>
+            </div>
+            <div class="stack">
+              <figure class="shot">
+                <button class="shot-view" type="button" data-zoom="action" data-alt="A dialog that asks for a reason before it refunds an order" aria-label="Enlarge the screenshot. A dialog that asks for a reason before it refunds an order" style="--zoom: 1.45; --x: 30; --y: 22.5">
+                  <img class="for-light" src="shots/action-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                  <img class="for-dark" src="shots/action-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                </button>
+              </figure>
+              <figure class="shot inset">
+                <button class="shot-view" type="button" data-zoom="menu" data-alt="The menu of a paid order&#x27;s row: View, Edit, Mark as shipped, Refund and Delete" aria-label="Enlarge the screenshot. The menu of a paid order&#x27;s row: View, Edit, Mark as shipped, Refund and Delete" style="--ratio: 1 / 1; --zoom: 3.57; --x: 72; --y: 36">
+                  <img class="for-light" src="shots/menu-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                  <img class="for-dark" src="shots/menu-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                </button>
+              </figure>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="text">
+              <h3>A dashboard of async functions</h3>
+              <p>
+                A widget is an async function that returns a stat, a chart or a table. It runs your own queries each
+                time the dashboard loads.
+              </p>
+              <ul class="checks">
+                <li>Stats with a trend, a sparkline and a link.</li>
+                <li>Bar, area and horizontal bar charts, drawn without a chart library.</li>
+                <li>A panel without widgets counts each resource's records instead.</li>
+              </ul>
+            </div>
+            <figure class="shot">
+              <button class="shot-view" type="button" data-zoom="dashboard" data-alt="The dashboard of the demo: four stats, a chart of orders per day, a chart of orders by status, and the latest orders" aria-label="Enlarge the screenshot. The dashboard of the demo: four stats, a chart of orders per day, a chart of orders by status, and the latest orders" style="--ratio: 1.28; --zoom: 1.25; --x: 20.2; --y: 0">
+                <img class="for-light" src="shots/dashboard-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                <img class="for-dark" src="shots/dashboard-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+          </div>
+
+          <div class="feature flip">
+            <div class="text">
+              <h3>⌘K searches every resource</h3>
+              <p>
+                The command palette looks through the searchable columns of every resource the user may see, and
+                opens the record it finds.
+              </p>
+              <ul class="checks">
+                <li>It also jumps to any page, starts a new record, and switches the appearance.</li>
+                <li>A column can be searched without being shown, with <code>search_by</code>.</li>
+              </ul>
+            </div>
+            <figure class="shot">
+              <button class="shot-view" type="button" data-zoom="palette" data-alt="The command palette over the orders table, with two customers found for the search “tana”" aria-label="Enlarge the screenshot. The command palette over the orders table, with two customers found for the search “tana”" style="--zoom: 1.6; --x: 18.75; --y: 2">
+                <img class="for-light" src="shots/palette-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                <img class="for-dark" src="shots/palette-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+          </div>
+
+          <div class="feature">
+            <div class="text">
+              <h3>Light and dark</h3>
+              <p>
+                The panel follows the operating system's appearance until the user picks one from the user menu. The
+                page sets it before the first paint, so a dark panel never flashes white.
+              </p>
+              <ul class="checks">
+                <li>Seven accent colors for primary buttons and checked controls.</li>
+                <li>Its font, Inter, ships with the crate.</li>
+              </ul>
+            </div>
+            <figure class="shot split">
+              <button class="shot-view" type="button" data-zoom="products" data-alt="The products table of the demo, half in the light appearance and half in the dark one" aria-label="Enlarge the screenshot. The products table of the demo, half in the light appearance and half in the dark one" style="--zoom: 1.25; --x: 20.2; --y: 0">
+                <img src="shots/products-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                <img class="over" src="shots/products-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+          </div>
+
+          <div class="gallery">
+            <figure>
+              <div class="media">
+                <div class="shot">
+                  <button class="shot-view" type="button" data-zoom="drawer" data-alt="The details of an order in a drawer beside the table, with buttons for Mark as shipped, Refund and Delete" aria-label="Enlarge the screenshot. The details of an order in a drawer beside the table, with buttons for Mark as shipped, Refund and Delete" style="--ratio: 1.27; --zoom: 1.515; --x: 34; --y: 0">
+                    <img class="for-light" src="shots/drawer-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                    <img class="for-dark" src="shots/drawer-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <strong>A record at a glance</strong>
+                <span>Click a row and its details open beside the table, with the actions that apply to that record.</span>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="media">
+                <div class="phones">
+                  <button class="phone" type="button" data-zoom="phone-orders" data-alt="The orders table on a phone" aria-label="Enlarge the screenshot. The orders table on a phone">
+                    <img class="for-light" src="shots/phone-orders-light.webp" width="780" height="1560" alt="" loading="lazy" decoding="async" />
+                    <img class="for-dark" src="shots/phone-orders-dark.webp" width="780" height="1560" alt="" loading="lazy" decoding="async" />
+                  </button>
+                  <button class="phone" type="button" data-zoom="phone-dashboard" data-alt="The dashboard on a phone" aria-label="Enlarge the screenshot. The dashboard on a phone">
+                    <img class="for-light" src="shots/phone-dashboard-light.webp" width="780" height="1560" alt="" loading="lazy" decoding="async" />
+                    <img class="for-dark" src="shots/phone-dashboard-dark.webp" width="780" height="1560" alt="" loading="lazy" decoding="async" />
+                  </button>
+                  <button class="phone" type="button" data-zoom="phone-nav" data-alt="The navigation on a phone, opened as a drawer" aria-label="Enlarge the screenshot. The navigation on a phone, opened as a drawer">
+                    <img class="for-light" src="shots/phone-nav-light.webp" width="780" height="1560" alt="" loading="lazy" decoding="async" />
+                    <img class="for-dark" src="shots/phone-nav-dark.webp" width="780" height="1560" alt="" loading="lazy" decoding="async" />
+                  </button>
+                </div>
+              </div>
+              <figcaption>
+                <strong>On a phone</strong>
+                <span>The sidebar becomes a drawer, cards stack, and tables scroll sideways.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="code" class="soft">
+        <div class="wrap">
+          <span class="eyebrow">The code</span>
+          <h2>What you write</h2>
+          <p class="lead">
+            Five steps, from a model to a dashboard. The code follows the demo, shortened and rearranged in places,
+            and with a login where the demo has none. Every snippet compiles against the crate exactly as it's shown
+            here.
+          </p>
+
+          <div class="steps">
+            <div class="step">
+              <div class="text">
+                <span class="num">1</span>
+                <h3>Derive a resource from a model</h3>
+                <p>
+                  <code>#[derive(AdminResource)]</code> reads the model's fields, and builds a column and a form field
+                  for each, picked from its type: a <code>bool</code> is a check mark and a toggle, a
+                  <code>Decimal</code> a number, a <code>Timestamp</code> a date and a time.
+                </p>
+                <p>
+                  <code>#[admin(..)]</code> adjusts what the derive would pick. Here: an avatar with the email under
+                  the name, a badge and a filter for the plan, and a toggle that starts switched on.
+                </p>
+                <p>
+                  Relationships, password hashes, and fields that serde skips are left out. The form also leaves out
+                  the key and the timestamps.
+                </p>
+              </div>
+              <div>
+                <div class="code">
+                  <div class="code-head">
+                    <span class="mono">examples/demo/src/models.rs</span>
+                    <button class="copy" type="button" data-copy="">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <pre><code class="language-rust">#[model]
+#[derive(AdminResource)]
+#[admin(
+    icon = "users",
+    group = "Sales",
+    sort = 2,
+    title = "name",
+    default_sort = "-created_at",
+    create = CustomerInput,
+    update = CustomerInput
+)]
+pub struct Customer {
+    #[admin(column(hidden))]
+    pub id: i64,
+    #[admin(column(avatar, searchable, sortable, description = "email"))]
+    pub name: String,
+    #[admin(column(skip, searchable), field(email))]
+    pub email: String,
+    #[admin(column(searchable))]
+    pub company: Option&lt;String&gt;,
+    #[admin(
+        column(badge, sortable),
+        filter(select = ["free", "pro", "enterprise"]),
+        field(options = ["free", "pro", "enterprise"])
+    )]
+    pub plan: Plan,
+    #[admin(column(sortable))]
+    pub country: String,
+    #[admin(
+        filter(boolean),
+        field(default = true, helper = "An inactive customer can't place orders.")
+    )]
+    pub active: bool,
+    #[admin(column(relative_time, label = "Joined"))]
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}</code></pre>
+                </div>
+                <div class="result">
+                  <p class="result-label">What it serves at <span class="mono">/admin/resources/customers</span></p>
+                  <figure class="shot">
+                    <button class="shot-view" type="button" data-zoom="customers" data-alt="The customers table that the derive builds: an avatar with the name and the email, the company, a plan badge, the country, a check mark, and when the customer joined" aria-label="Enlarge the screenshot. The customers table that the derive builds: an avatar with the name and the email, the company, a plan badge, the country, a check mark, and when the customer joined" style="--zoom: 1.25; --x: 20.2; --y: 0">
+                      <img class="for-light" src="shots/customers-light.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                      <img class="for-dark" src="shots/customers-dark.webp" width="2560" height="1600" alt="" loading="lazy" decoding="async" />
+                    </button>
+                  </figure>
+                </div>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="text">
+                <span class="num">2</span>
+                <h3>Name what the panel may write</h3>
+                <p>
+                  <code>create</code> and <code>update</code> name <code>#[laravel::input]</code> structs, and the
+                  panel writes through them. These rules are behind the messages in the tour's form.
+                </p>
+                <p>
+                  Laravel doesn't compile an input that doesn't say who may submit it. With a login, that is
+                  <code>authenticated</code>. The demo has none, so its own file says <code>anyone</code>.
+                </p>
+              </div>
+              <div>
+                <div class="code">
+                  <div class="code-head">
+                    <span class="mono">examples/demo/src/models.rs</span>
+                    <button class="copy" type="button" data-copy="">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <pre><code class="language-rust">/// What the panel may set on a customer. The rules run for every create and update,
+/// so the panel can never save a customer that the rest of the application would reject.
+#[laravel::input(fills = Customer)]
+#[validate(authenticated)]
+pub struct CustomerInput {
+    #[validate(required, max_length(120))]
+    pub name: String,
+    #[transform(lowercase)]
+    #[validate(required, email, max_length(190))]
+    pub email: String,
+    #[validate(max_length(120))]
+    pub company: Option&lt;String&gt;,
+    pub plan: Plan,
+    #[validate(required, max_length(80))]
+    pub country: String,
+    pub active: bool,
+}</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="text">
+                <span class="num">3</span>
+                <h3>Mount the panel, and say who may enter</h3>
+                <p>
+                  <code>AdminPanel</code> is a service provider. Add it in <code>src/app.rs</code> with its resources
+                  and its widgets.
+                </p>
+                <p>
+                  <code>middleware(..)</code> and <code>authorize(..)</code> answer who may enter. A panel with
+                  neither only opens in the <code>local</code> and <code>testing</code> environments, which is how the
+                  demo opens without a login. Everywhere else it answers <code>403</code> until you add one.
+                </p>
+                <p><code>user_resolver(..)</code> tells the panel who is using it.</p>
+              </div>
+              <div>
+                <div class="code">
+                  <div class="code-head">
+                    <span class="mono">src/app.rs</span>
+                    <button class="copy" type="button" data-copy="">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <pre><code class="language-rust">use laravel::Application;
+use laravel::auth::Authenticate;
+use laravel::http::Request;
+use laravel_rust_admin::prelude::*;
+
+/// Only administrators get in. `Authenticate` runs first, so a guest never gets this far.
+async fn admins_only(request: &amp;Request) -&gt; laravel::Result&lt;bool&gt; {
+    Ok(request.user::&lt;User&gt;().await?.is_some_and(|user| user.is_admin))
+}
+
+/// Who the sidebar and the dashboard's greeting show.
+async fn current_user(request: &amp;Request) -&gt; laravel::Result&lt;Option&lt;AdminUser&gt;&gt; {
+    let user = request.user::&lt;User&gt;().await?;
+    Ok(user.map(|user| AdminUser::new(user.name).email(user.email)))
+}
+
+Application::configure()
+    .with_providers(|providers| {
+        providers.add(
+            AdminPanel::new()
+                .brand("Acme")
+                .subtitle("Back office")
+                .middleware(Authenticate)
+                .authorize(admins_only)
+                .user_resolver(current_user)
+                .resource::&lt;OrderResource&gt;()
+                .resource::&lt;Customer&gt;()
+                .resource::&lt;Product&gt;()
+                .widget_fn(customers),
+        );
+    })</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="text">
+                <span class="num">4</span>
+                <h3>Write a resource by hand when you need more</h3>
+                <p>
+                  Implement <code>AdminResource</code> on a unit struct for tabs, a column from a relationship,
+                  actions, or rules about single records. This one is behind the orders table at the top of the page.
+                </p>
+                <ul class="checks">
+                  <li><code>ReadOnly</code> as the create input: the panel offers no “New order”.</li>
+                  <li><code>customer.name</code> reads the relationship that <code>query</code> loads.</li>
+                  <li>A tab is a query with a name. The panel counts its records.</li>
+                  <li><code>authorize_delete</code> answers for each record: a shipped order has no Delete.</li>
+                </ul>
+              </div>
+              <div>
+                <div class="code">
+                  <div class="code-head">
+                    <span class="mono">examples/demo/src/resources.rs</span>
+                    <button class="copy" type="button" data-copy="">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <pre><code class="language-rust">pub struct OrderResource;
+
+impl AdminResource for OrderResource {
+    type Model = Order;
+    /// Orders come from the storefront, so the panel offers no "New order".
+    type CreateInput = ReadOnly;
+    type UpdateInput = EditOrder;
+
+    fn slug() -&gt; &amp;'static str { "orders" }
+    fn label() -&gt; &amp;'static str { "Order" }
+    fn plural_label() -&gt; &amp;'static str { "Orders" }
+    fn icon() -&gt; &amp;'static str { "shopping-bag" }
+    fn navigation_group() -&gt; Option&lt;&amp;'static str&gt; { Some("Sales") }
+
+    /// Loads each order's customer, so the table can show `customer.name`.
+    /// This is also where to narrow the query to the orders this user may see.
+    async fn query(
+        _request: &amp;Request,
+        query: Builder&lt;Order&gt;,
+    ) -&gt; laravel::Result&lt;Builder&lt;Order&gt;&gt; {
+        Ok(query.with(Order::customer))
+    }
+
+    fn table(table: TableBuilder&lt;Order&gt;) -&gt; TableBuilder&lt;Order&gt; {
+        table
+            .column(Column::text("number").label("Order").searchable().sortable())
+            .column(
+                Column::avatar("customer.name")
+                    .label("Customer")
+                    .description_column("customer.email"),
+            )
+            .column(
+                Column::badge("status")
+                    .sortable()
+                    .color("pending", BadgeColor::Amber)
+                    .color("paid", BadgeColor::Sky)
+                    .color("shipped", BadgeColor::Emerald),
+            )
+            .column(Column::currency("total", "USD").sortable())
+            .column(Column::relative_time("placed_at").label("Placed").sortable())
+            .tab(TableTab::all("All orders"))
+            .tab(
+                TableTab::new("pending", "Pending", |query| {
+                    query.filter(Order::status.eq(OrderStatus::Pending))
+                })
+                .color(BadgeColor::Amber),
+            )
+            .filter(Filter::select("status").options(STATUSES))
+            .filter(Filter::date_range("placed_at").label("Placed"))
+            .default_sort("placed_at", SortDirection::Desc)
+            .action(refund())
+            .bulk_action(mark_paid())
+    }
+
+    fn form(form: FormBuilder) -&gt; FormBuilder {
+        form.section(
+            FormSection::new("Fulfilment")
+                .field(Field::select("status").required().options(STATUSES))
+                .field(Field::textarea("note").nullable().rows(4)),
+        )
+    }
+
+    /// A shipped order is part of the books, so nobody deletes it from the panel.
+    /// A real panel would ask a policy: `request.can(OrderPolicy::delete, order).await`.
+    async fn authorize_delete(_: &amp;Request, order: &amp;Order) -&gt; laravel::Result&lt;bool&gt; {
+        Ok(order.status != OrderStatus::Shipped)
+    }
+}</code></pre>
+                </div>
+                <p class="aside">
+                  <strong>An action is a function of the record.</strong> It gets what the user typed into its
+                  fields, and returns the message to show.
+                </p>
+                <div class="code">
+                  <div class="code-head">
+                    <span class="mono">examples/demo/src/resources.rs</span>
+                    <button class="copy" type="button" data-copy="">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <pre><code class="language-rust">/// Asks for a reason, then runs on the order it was started from.
+fn refund() -&gt; RowAction&lt;Order&gt; {
+    RowAction::new("refund", "Refund", |context, mut order: Order| async move {
+        // What the user typed into the action's `reason` field.
+        let reason = context.string("reason").unwrap_or_default();
+        update!(order {
+            status: OrderStatus::Refunded,
+            note: Some(format!("Refunded: {reason}"))
+        })
+        .await?;
+
+        Ok(ActionOutcome::message(format!("Order {} was refunded.", order.number)))
+    })
+    .icon("receipt")
+    .destructive()
+    // There's nothing to give back until the customer has paid.
+    .available_when(|order: &amp;Order| {
+        matches!(order.status, OrderStatus::Paid | OrderStatus::Shipped)
+    })
+    .confirm(
+        "Refund this order?",
+        "The customer gets the full amount back. This can't be undone.",
+    )
+    .field(Field::textarea("reason").required().rows(3))
+}
+
+/// Runs on every selected order, and says how many it changed.
+fn mark_paid() -&gt; BulkAction&lt;Order&gt; {
+    BulkAction::new("mark_paid", "Mark as paid", |_, orders: Vec&lt;Order&gt;| async move {
+        let mut paid = 0;
+        for mut order in orders {
+            if order.status == OrderStatus::Pending {
+                update!(order { status: OrderStatus::Paid }).await?;
+                paid += 1;
+            }
+        }
+
+        let message = format!("Marked {paid} pending orders as paid.");
+        Ok(ActionOutcome::message(message).affected(paid))
+    })
+    .icon("credit-card")
+}</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="text">
+                <span class="num">5</span>
+                <h3>Put numbers on the dashboard</h3>
+                <p>
+                  A widget is an async function that returns a <code>StatWidget</code>, a <code>ChartWidget</code> or
+                  a <code>TableWidget</code>. Register it with <code>widget_fn</code>, as step 3 does.
+                </p>
+                <p>
+                  <code>widget_for_request</code> takes a function of the request instead, for a widget that shows
+                  the logged-in user's own numbers.
+                </p>
+              </div>
+              <div>
+                <div class="code">
+                  <div class="code-head">
+                    <span class="mono">examples/demo/src/dashboard.rs</span>
+                    <button class="copy" type="button" data-copy="">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <pre><code class="language-rust">async fn customers() -&gt; laravel::Result&lt;StatWidget&gt; {
+    let total = Customer::query().count().await?;
+    let joined = Customer::query()
+        .filter(Customer::created_at.ge(laravel::now().minus(30.days())))
+        .count()
+        .await?;
+
+    Ok(StatWidget::new("customers", "Customers", total.to_string())
+        .description(format!("{joined} joined in the last 30 days"))
+        .icon("users")
+        .href("/resources/customers"))
+}</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="inside">
+        <div class="wrap">
+          <span class="eyebrow">Inside</span>
+          <h2>How it's put together</h2>
+          <p class="lead">
+            A crate that serves a JSON API, and a single-page app, compiled into the crate, that talks to it.
+          </p>
+
+          <div class="flow">
+            <div class="card node">
+              <span class="tag">You write</span>
+              <h3>Your application</h3>
+              <ul>
+                <li>Models, and the inputs that fill them</li>
+                <li>Resources: a derive, or an impl</li>
+                <li>Widgets: async functions</li>
+                <li>A gate: who may enter</li>
+              </ul>
+            </div>
+            <div class="arrow" aria-hidden="true">
+              <span>one provider</span>
+              <svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 8h37M32 3l6 5-6 5" />
+              </svg>
+            </div>
+            <div class="card node main">
+              <span class="tag">The crate</span>
+              <h3>laravel-rust-admin</h3>
+              <ul>
+                <li>Mounts its routes under <code>/admin</code></li>
+                <li>Answers a JSON API under <code>/admin/api</code>, the same for every resource</li>
+                <li>Lists, saves, runs actions, searches and exports through Laravel's query builder</li>
+                <li>Serves the browser app from the binary</li>
+              </ul>
+            </div>
+            <div class="arrow" aria-hidden="true">
+              <span>JSON</span>
+              <svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 8h36M8 3 2 8l6 5M32 3l6 5-6 5" />
+              </svg>
+            </div>
+            <div class="card node">
+              <span class="tag">Embedded</span>
+              <h3>The browser app</h3>
+              <ul>
+                <li>React 19 and Tailwind CSS 4, built by Vite</li>
+                <li>Four runtime dependencies: React, React DOM, Lucide's icons and the Inter font</li>
+                <li>Its own router, charts and components</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid-3 seams">
+            <div class="card">
+              <span class="tag">The seam for the bridge</span>
+              <h3><span class="mono">protocol.rs</span> and <span class="mono">types.ts</span></h3>
+              <p>
+                Every type that crosses the wire is in <code>src/protocol.rs</code>, and
+                <code>frontend/src/api/types.ts</code> mirrors it by hand. This pair is where
+                laravel-rust-typescript-bridge plugs in: the TypeScript file becomes generated output.
+              </p>
+            </div>
+            <div class="card">
+              <span class="tag">The seam with Laravel</span>
+              <h3><span class="mono">model.rs</span></h3>
+              <p>
+                The panel knows a model only as <code>M: Model</code>, so it can't call the <code>query</code>,
+                <code>create</code>, <code>update</code> and <code>delete</code> that <code>#[model]</code> gives each
+                struct. It calls what those are made of, which Laravel exports but doesn't document. All four calls
+                are in this one file.
+              </p>
+            </div>
+            <div class="card">
+              <span class="tag">The loop for working on it</span>
+              <h3><span class="mono">dist/</span> and the dev server</h3>
+              <p>
+                The built frontend is committed in <code>dist/</code>, so the crate builds without Node. Set
+                <code>ADMIN_VITE_DEV_URL</code> and the panel loads from Vite's dev server instead, with hot
+                reloading.
+              </p>
+            </div>
+          </div>
+
+          <div class="rows">
+            <div>
+              <span class="path mono">crates/laravel-rust-admin/src/resource.rs</span>
+              <span class="what">The <code>AdminResource</code> trait, and the engine behind every list, save, action, search and export</span>
+              <span class="size">1,086 lines</span>
+            </div>
+            <div>
+              <span class="path mono">crates/laravel-rust-admin/src/schema/</span>
+              <span class="what">The builders for tables, forms and actions</span>
+              <span class="size">1,490 lines</span>
+            </div>
+            <div>
+              <span class="path mono">crates/laravel-rust-admin/src/panel.rs</span>
+              <span class="what"><code>AdminPanel</code>: the builder, and the service provider that mounts it</span>
+              <span class="size">527 lines</span>
+            </div>
+            <div>
+              <span class="path mono">crates/laravel-rust-admin/src/protocol.rs</span>
+              <span class="what">Every type that crosses the wire</span>
+              <span class="size">495 lines</span>
+            </div>
+            <div>
+              <span class="path mono">crates/laravel-rust-admin/src/widget.rs</span>
+              <span class="what">Stats, charts and tables for the dashboard</span>
+              <span class="size">406 lines</span>
+            </div>
+            <div>
+              <span class="path mono">crates/laravel-rust-admin/src/http/</span>
+              <span class="what">The routes, their handlers, and the gate</span>
+              <span class="size">362 lines</span>
+            </div>
+            <div>
+              <span class="path mono">crates/laravel-rust-admin/src/model.rs</span>
+              <span class="what">The four calls into Laravel's undocumented model API</span>
+              <span class="size">32 lines</span>
+            </div>
+            <div>
+              <span class="path mono">crates/laravel-rust-admin-macros/</span>
+              <span class="what"><code>#[derive(AdminResource)]</code></span>
+              <span class="size">810 lines</span>
+            </div>
+            <div>
+              <span class="path mono">crates/laravel-rust-admin/tests/</span>
+              <span class="what">20 tests that boot a real application on in-memory SQLite</span>
+              <span class="size">1,404 lines</span>
+            </div>
+            <div>
+              <span class="path mono">frontend/src/</span>
+              <span class="what">The browser app, and its 59 unit tests</span>
+              <span class="size">6,166 lines</span>
+            </div>
+            <div>
+              <span class="path mono">crates/laravel-rust-admin/dist/</span>
+              <span class="what">The built browser app, which the crate embeds</span>
+              <span class="size">637 kB</span>
+            </div>
+            <div>
+              <span class="path mono">examples/demo/</span>
+              <span class="what">The shop in the screenshots</span>
+              <span class="size">956 lines</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="safe" class="soft">
+        <div class="wrap">
+          <span class="eyebrow">Safe by default</span>
+          <h2>A forgotten gate can't open it</h2>
+          <p class="lead">
+            An admin panel is the page where a mistake costs the most. These hold without you doing anything.
+          </p>
+
+          <div class="grid-3 spaced">
+            <div class="card">
+              <span class="tag">01</span>
+              <h3>Locked until you say who may enter</h3>
+              <p>
+                A panel with no middleware and no gate answers <code>403</code> everywhere but the
+                <code>local</code> and <code>testing</code> environments, and logs a warning when it starts.
+              </p>
+            </div>
+            <div class="card">
+              <span class="tag">02</span>
+              <h3>Writes go through your inputs</h3>
+              <p>
+                Creates and updates only happen through the input structs you name. Their rules always run, and a
+                field they don't declare can't be written.
+              </p>
+            </div>
+            <div class="card">
+              <span class="tag">03</span>
+              <h3>The server decides, the page follows</h3>
+              <p>
+                Six <code>authorize_*</code> hooks cover viewing, creating, updating, deleting and running actions.
+                The server enforces them. The page only uses their answers to hide what would be refused.
+              </p>
+            </div>
+            <div class="card">
+              <span class="tag">04</span>
+              <h3>Out of the query, out of existence</h3>
+              <p>
+                Narrow a resource's <code>query</code> to a team or a tenant, and every other record is in no table,
+                search or export. Its URL answers <code>404</code>.
+              </p>
+            </div>
+            <div class="card">
+              <span class="tag">05</span>
+              <h3>CSRF and CSP, as Laravel has them</h3>
+              <p>
+                Every write carries the session's CSRF token. The page's inline script carries your
+                Content Security Policy's nonce, and what you configure is escaped before it reaches the page.
+              </p>
+            </div>
+            <div class="card">
+              <span class="tag">06</span>
+              <h3>Nothing from other hosts</h3>
+              <p>
+                Scripts, styles and the font come out of your binary. The licenses of everything in the bundle
+                travel with it, in <code>dist/THIRD-PARTY-LICENSES.txt</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="status">
+        <div class="wrap">
+          <span class="eyebrow">Status</span>
+          <h2>Where it stands</h2>
+          <p class="lead">
+            A working panel, and early work. The API will change, and it has only run on SQLite so far.
+          </p>
+
+          <div class="status">
+            <div class="card">
+              <h3>Works today</h3>
+              <ul class="checks">
+                <li>Resources by derive, or by hand</li>
+                <li>Tables with search, filters, tabs, sorting, pagination, a choice of columns, and CSV export</li>
+                <li>Forms that save through your input structs, and show their messages</li>
+                <li>Row and bulk actions, with confirmation and fields</li>
+                <li>A dashboard of stats, charts and tables</li>
+                <li>⌘K search across resources</li>
+                <li>A gate for the panel, and authorization for each record</li>
+                <li>Light and dark, and a layout for phones</li>
+              </ul>
+              <p class="checked">
+                Checked by 20 tests that boot a real application, 59 unit tests of the
+                browser app, clippy, and a click through the demo in headless Chrome.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Not there yet</h3>
+              <ul class="todo">
+                <li>
+                  <strong>PostgreSQL and MySQL.</strong> The queries go through Laravel's query builder, but nothing
+                  has run on those drivers.
+                </li>
+                <li>
+                  <strong>Choosing a related record in a form.</strong> A foreign key is a plain number field for now.
+                </li>
+                <li><strong>File uploads.</strong></li>
+                <li><strong>More than one panel</strong> in an application.</li>
+                <li>
+                  <strong>Selecting every matching row.</strong> A selection covers the rows on the current page.
+                </li>
+                <li><strong>Select filters on numbers.</strong> A select filter compares its column as text.</li>
+                <li><strong>Translations.</strong> The panel is in English only.</li>
+              </ul>
+            </div>
+            <div class="card question">
+              <div>
+                <h3>Open questions</h3>
+                <p>Three things that shape what comes next.</p>
+              </div>
+              <ol>
+                <li>
+                  <strong>The undocumented model API.</strong> The derive could generate that glue itself, which
+                  would survive Laravel's releases. The price is that a resource written by hand would need a derive
+                  on its model too.
+                </li>
+                <li>
+                  <strong>The first release.</strong> crates.io still has the <code>0.0.1</code> placeholder. Until
+                  there is one, an application depends on the repository.
+                </li>
+                <li>
+                  <strong>The bridge.</strong> When laravel-rust-typescript-bridge can generate
+                  <code>types.ts</code>, the copy written by hand goes.
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="try" class="soft">
+        <div class="wrap">
+          <span class="eyebrow">Try it</span>
+          <h2>Run the demo</h2>
+          <p class="lead">
+            The demo creates and fills its database on every start, so there is nothing to set up, and nothing to
+            clean up.
+          </p>
+
+          <div class="try">
+            <div class="code">
+              <div class="code-head">
+                <span>Run it</span>
+                <button class="copy" type="button" data-copy="">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+              <pre><code class="language-shell">git clone https://github.com/n7olkachev/laravel-rust-admin
+cd laravel-rust-admin
+
+# A small shop's back office, in memory.
+cargo run -p laravel-rust-admin-demo
+
+# Then open http://127.0.0.1:8000/admin
+# SERVER_PORT=9000 serves it on another port.</code></pre>
+            </div>
+            <div class="code">
+              <div class="code-head">
+                <span>Check it, and work on it</span>
+                <button class="copy" type="button" data-copy="">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+              <pre><code class="language-shell"># 20 tests that boot a real application on in-memory SQLite.
+cargo test -p laravel-rust-admin --features sqlite
+
+# The browser app: its 59 unit tests, then its bundle.
+cd frontend &amp;&amp; bun install &amp;&amp; bun run test &amp;&amp; bun run build
+
+# Hot reloading: the panel loads from Vite's dev server.
+bun run dev
+ADMIN_VITE_DEV_URL=http://localhost:5173 \
+  cargo run -p laravel-rust-admin-demo</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>
+          laravel-rust-admin takes after Filament in what it does and after Flux in how it looks. It shares no code
+          with either, and isn't affiliated with them or with Laravel. MIT license.
+        </p>
+        <p class="stamp">
+          <a href="https://github.com/n7olkachev/laravel-rust-admin">github.com/n7olkachev/laravel-rust-admin</a>, as it stood on December 2, 2026.
+        </p>
+      </div>
+    </footer>
+
+    <dialog id="lightbox" aria-label="The screenshot, enlarged">
+      <img alt="" />
+    </dialog>
+
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const THEME_KEY = 'laravel-rust-admin.docs.theme';
+
+        // ---- The appearance: the reader's choice, or else the system's. ----
+
+        document.getElementById('theme').addEventListener('click', () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try {
+            localStorage.setItem(THEME_KEY, next);
+          } catch {}
+        });
+
+        matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+          let saved = null;
+          try {
+            saved = localStorage.getItem(THEME_KEY);
+          } catch {}
+          if (!saved) root.dataset.theme = event.matches ? 'dark' : 'light';
+        });
+
+        // ---- Copy buttons. ----
+
+        async function copy(text) {
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            // Without the clipboard API, select the text in a field and ask the browser to copy it.
+            const field = document.createElement('textarea');
+            field.value = text;
+            field.setAttribute('readonly', '');
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.append(field);
+            field.select();
+            document.execCommand('copy');
+            field.remove();
+          }
+        }
+
+        for (const button of document.querySelectorAll('[data-copy]')) {
+          const label = button.querySelector('span');
+          button.addEventListener('click', async () => {
+            const source = button.dataset.copy
+              ? document.querySelector(button.dataset.copy)
+              : button.closest('.code').querySelector('code');
+            await copy(source.textContent.trim());
+            button.dataset.copied = '';
+            label.textContent = 'Copied';
+            setTimeout(() => {
+              delete button.dataset.copied;
+              label.textContent = 'Copy';
+            }, 1600);
+          });
+        }
+
+        // ---- A screenshot, enlarged. ----
+
+        const lightbox = document.getElementById('lightbox');
+        const enlarged = lightbox.querySelector('img');
+
+        for (const trigger of document.querySelectorAll('[data-zoom]')) {
+          trigger.addEventListener('click', () => {
+            enlarged.src = `shots/${trigger.dataset.zoom}-${root.dataset.theme}.webp`;
+            enlarged.alt = trigger.dataset.alt;
+            lightbox.showModal();
+          });
+        }
+
+        lightbox.addEventListener('click', () => lightbox.close());
+
+        // ---- Syntax colors. The code is plain text in the page, and gets its colors here. ----
+
+        const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const span = (kind, text) => `<span class="t-${kind}">${escapeHtml(text)}</span>`;
+
+        const STRING = /"(?:[^"\\]|\\.)*"/y;
+        const RUST = [
+          ['comment', /\/\/[^\n]*/y],
+          ['string', STRING],
+          ['keyword', /'[a-z_]+\b(?!')/y],
+          ['number', /\b\d[\d_]*(?:\.\d+)?\b/y],
+          ['macro', /\b[a-z_][a-z0-9_]*!(?=[\s([{])/y],
+          [
+            'keyword',
+            /\b(?:as|async|await|const|crate|dyn|else|enum|false|fn|for|if|impl|in|let|match|mod|move|mut|pub|ref|return|self|Self|static|struct|super|trait|true|type|use|where|while)\b/y,
+          ],
+          ['type', /\b[A-Z][A-Za-z0-9]*\b/y],
+          [null, /[a-z_][a-z0-9_]*|\s+/y],
+        ];
+
+        /** Where the attribute that starts at `from` ends: after the `]` that closes its `#[`. */
+        function attributeEnd(source, from) {
+          let depth = 0;
+          for (let at = from + 1; at < source.length; at += 1) {
+            const character = source[at];
+            if (character === '"') {
+              STRING.lastIndex = at;
+              const string = STRING.exec(source);
+              if (string) at += string[0].length - 1;
+            } else if (character === '[') {
+              depth += 1;
+            } else if (character === ']') {
+              depth -= 1;
+              if (depth === 0) return at + 1;
+            }
+          }
+          return source.length;
+        }
+
+        /** An attribute in its own color, with the strings inside it in theirs. */
+        function attribute(text) {
+          let html = '';
+          let last = 0;
+          for (const string of text.matchAll(/"(?:[^"\\]|\\.)*"/g)) {
+            html += span('attr', text.slice(last, string.index)) + span('string', string[0]);
+            last = string.index + string[0].length;
+          }
+          return html + span('attr', text.slice(last));
+        }
+
+        function rust(source) {
+          let html = '';
+          let at = 0;
+          scan: while (at < source.length) {
+            if (source.startsWith('#[', at)) {
+              const end = attributeEnd(source, at);
+              html += attribute(source.slice(at, end));
+              at = end;
+              continue;
+            }
+            for (const [kind, rule] of RUST) {
+              rule.lastIndex = at;
+              const found = rule.exec(source);
+              if (found) {
+                html += kind ? span(kind, found[0]) : escapeHtml(found[0]);
+                at += found[0].length;
+                continue scan;
+              }
+            }
+            html += escapeHtml(source[at]);
+            at += 1;
+          }
+          return html;
+        }
+
+        function shell(source) {
+          return source
+            .split('\n')
+            .map((line) => (line.startsWith('#') ? span('comment', line) : escapeHtml(line)))
+            .join('\n');
+        }
+
+        const languages = { rust, shell };
+        for (const block of document.querySelectorAll('pre code[class^="language-"]')) {
+          const color = languages[block.className.slice('language-'.length)];
+          if (color) block.innerHTML = color(block.textContent);
+        }
+      })();
+    </script>
+  </body>
+</html>

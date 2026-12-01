@@ -1,0 +1,3 @@
+# The built frontend that the crate embeds. It stays out of GitHub's language statistics, and
+# its diffs are collapsed.
+crates/laravel-rust-admin/dist/** linguist-generated=true
