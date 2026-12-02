@@ -3,8 +3,8 @@
 An admin panel for [Laravel for Rust](https://laravel.com/rust) applications. Describe your models as resources, add one service provider, and your application serves a back office at `/admin`.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/shots/orders-dark.webp">
-  <img src="docs/shots/orders-light.webp" alt="The orders table of the demo: tabs with counts, a search box, filter chips, and a row for each order">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/shots/orders-dark.webp">
+  <img src="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/shots/orders-light.webp" alt="The orders table of the demo: tabs with counts, a search box, filter chips, and a row for each order">
 </picture>
 
 Each resource gets a table with search, filters, tabs, sorting, pagination, and CSV export, and forms that create and edit records through your own `#[laravel::input]` structs, so your validation rules decide what the panel can save. You can add actions on one record or on many, a dashboard of stats, charts, and tables, and policies for who may do what. A command palette (⌘K) searches every resource.
@@ -15,14 +15,14 @@ The frontend is built into the crate. Your application needs no Node toolchain, 
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/form-dark.webp">
-        <img src="docs/readme/form-light.webp" alt="The form for a new customer, with a validation message under the email, the plan and the country">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/readme/form-dark.webp">
+        <img src="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/readme/form-light.webp" alt="The form for a new customer, with a validation message under the email, the plan and the country">
       </picture>
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/action-dark.webp">
-        <img src="docs/readme/action-light.webp" alt="A dialog that asks for a reason before it refunds an order">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/readme/action-dark.webp">
+        <img src="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/readme/action-light.webp" alt="A dialog that asks for a reason before it refunds an order">
       </picture>
     </td>
   </tr>
@@ -33,14 +33,14 @@ The frontend is built into the crate. Your application needs no Node toolchain, 
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/dashboard-dark.webp">
-        <img src="docs/readme/dashboard-light.webp" alt="The dashboard of the demo: four stats, a chart of orders per day, and a chart of orders by status">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/readme/dashboard-dark.webp">
+        <img src="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/readme/dashboard-light.webp" alt="The dashboard of the demo: four stats, a chart of orders per day, and a chart of orders by status">
       </picture>
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/palette-dark.webp">
-        <img src="docs/readme/palette-light.webp" alt="The command palette over the orders table, with two customers found for the search “tana”">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/readme/palette-dark.webp">
+        <img src="https://raw.githubusercontent.com/n7olkachev/laravel-rust-admin/main/docs/readme/palette-light.webp" alt="The command palette over the orders table, with two customers found for the search “tana”">
       </picture>
     </td>
   </tr>
@@ -50,7 +50,7 @@ The frontend is built into the crate. Your application needs no Node toolchain, 
   </tr>
 </table>
 
-The panel has a light and a dark appearance, and these screenshots show the one that matches your GitHub theme. For a tour with more of them, and the code behind each, open [`docs/index.html`](docs/index.html) from a checkout.
+The panel has a light and a dark appearance, and these screenshots show the one that matches yours. For a tour with more of them, and the code behind each, open [`docs/index.html`](https://github.com/n7olkachev/laravel-rust-admin/blob/main/docs/index.html) from a checkout.
 
 > [!NOTE]
 > This is early work, and the API will change. The panel is built against `laravel-rust` 0.1 and has only been run on SQLite so far.
