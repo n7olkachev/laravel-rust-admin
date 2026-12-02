@@ -53,7 +53,7 @@ The frontend is built into the crate. Your application needs no Node toolchain, 
 The panel has a light and a dark appearance, and these screenshots show the one that matches your GitHub theme. For a tour with more of them, and the code behind each, open [`docs/index.html`](docs/index.html) from a checkout.
 
 > [!NOTE]
-> This is early work. The API will change, and the version on crates.io is still the `0.0.1` placeholder. The panel is built against `laravel-rust` 0.1 and has only been run on SQLite so far.
+> This is early work, and the API will change. The panel is built against `laravel-rust` 0.1 and has only been run on SQLite so far.
 
 ## Try the demo
 
@@ -69,11 +69,8 @@ Then open <http://127.0.0.1:8000/admin>. Set `SERVER_PORT` to serve on another p
 
 ## Installation
 
-Until the first release, depend on this repository:
-
-```toml
-[dependencies]
-laravel-rust-admin = { git = "https://github.com/n7olkachev/laravel-rust-admin" }
+```shell
+cargo add laravel-rust-admin
 ```
 
 The panel needs Rust 1.99 or newer, as Laravel for Rust does, and uses whichever database driver your application enables on `laravel-rust`.

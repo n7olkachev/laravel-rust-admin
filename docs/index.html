@@ -2317,17 +2317,13 @@ fn mark_paid() -&gt; BulkAction&lt;Order&gt; {
             <div class="card question">
               <div>
                 <h3>Open questions</h3>
-                <p>Three things that shape what comes next.</p>
+                <p>Two things that shape what comes next.</p>
               </div>
               <ol>
                 <li>
                   <strong>The undocumented model API.</strong> The derive could generate that glue itself, which
                   would survive Laravel's releases. The price is that a resource written by hand would need a derive
                   on its model too.
-                </li>
-                <li>
-                  <strong>The first release.</strong> crates.io still has the <code>0.0.1</code> placeholder. Until
-                  there is one, an application depends on the repository.
                 </li>
                 <li>
                   <strong>The bridge.</strong> When laravel-rust-typescript-bridge can generate
@@ -2345,7 +2341,7 @@ fn mark_paid() -&gt; BulkAction&lt;Order&gt; {
           <h2>Run the demo</h2>
           <p class="lead">
             The demo creates and fills its database on every start, so there is nothing to set up, and nothing to
-            clean up.
+            clean up. To use the panel in your own application, <code>cargo add laravel-rust-admin</code>.
           </p>
 
           <div class="try">
@@ -2397,7 +2393,9 @@ ADMIN_VITE_DEV_URL=http://localhost:5173 \
           with either, and isn't affiliated with them or with Laravel. MIT license.
         </p>
         <p class="stamp">
-          <a href="https://github.com/n7olkachev/laravel-rust-admin">github.com/n7olkachev/laravel-rust-admin</a>, as it stood on December 2, 2026.
+          Version 0.1.0, on <a href="https://crates.io/crates/laravel-rust-admin">crates.io</a> and at
+          <a href="https://github.com/n7olkachev/laravel-rust-admin">github.com/n7olkachev/laravel-rust-admin</a>, as it
+          stood on December 2, 2026.
         </p>
       </div>
     </footer>

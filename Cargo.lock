@@ -1672,7 +1672,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-admin"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "futures-util",
  "laravel-rust",
@@ -1697,7 +1697,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-admin-macros"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",

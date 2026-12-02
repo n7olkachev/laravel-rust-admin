@@ -23,7 +23,7 @@ features = ["sqlite"]
 [dependencies]
 futures-util.workspace = true
 laravel-rust = { workspace = true, features = ["database"] }
-laravel-rust-admin-macros = { version = "0.0.1", path = "../laravel-rust-admin-macros" }
+laravel-rust-admin-macros = { version = "0.1.0", path = "../laravel-rust-admin-macros" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
