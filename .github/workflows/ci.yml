@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Laravel for Rust is in beta, and the panel reaches past its documented API in four places
+  # (see `crates/laravel-rust-admin/src/model.rs`). Each night the tests run against its newest
+  # release, to learn early when one changes something the panel relies on.
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - if: github.event_name == 'schedule'
+        run: cargo update
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      # The tests run against SQLite in memory here, and the demo builds with them.
+      - run: cargo test --workspace
+
+  # The same tests against the other databases an application may keep its records in. A new
+  # application's is PostgreSQL.
+  databases:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: PostgreSQL
+            image: postgres:19
+            port: 5432
+            feature: postgres
+            url: postgres://postgres:secret@127.0.0.1:5432/admin_test
+            health: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+          - name: MySQL
+            image: mysql:8.4
+            port: 3306
+            feature: mysql
+            url: mysql://root:secret@127.0.0.1:3306/admin_test
+            health: --health-cmd "mysqladmin ping -h 127.0.0.1 -psecret" --health-interval 5s --health-timeout 5s --health-retries 20
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: admin_test
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: admin_test
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        options: ${{ matrix.health }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.feature }}
+      - if: github.event_name == 'schedule'
+        run: cargo update
+      - run: cargo test -p laravel-rust-admin --features ${{ matrix.feature }} --test admin_panel
+        env:
+          ADMIN_TEST_DATABASE_URL: ${{ matrix.url }}
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run format:check
+      - run: bun run test
+      - run: bun run build
+      # The crate embeds `dist/`, so the built app is committed and must match its source.
+      - run: git diff --exit-code -- ../crates/laravel-rust-admin/dist
