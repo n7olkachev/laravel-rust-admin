@@ -53,7 +53,7 @@ The frontend is built into the crate. Your application needs no Node toolchain, 
 The panel has a light and a dark appearance, and these screenshots show the one that matches yours. For a tour with more of them, and the code behind each, see [the project's page](https://n7olkachev.github.io/laravel-rust-admin/).
 
 > [!NOTE]
-> This is early work, and the API will change. The panel is built against `laravel-rust` 0.1 and has only been run on SQLite so far.
+> This is early work, and the API will change. The panel is built against `laravel-rust` 0.1, and its tests run on SQLite, PostgreSQL, and MySQL.
 
 ## Try the demo
 
@@ -313,14 +313,22 @@ The Rust side has its own tests, which run a real application against an in-memo
 cargo test -p laravel-rust-admin --features sqlite
 ```
 
+To run them against PostgreSQL or MySQL, name a database that the user may create copies of:
+
+```shell
+ADMIN_TEST_DATABASE_URL=postgres://postgres@127.0.0.1/admin_test \
+    cargo test -p laravel-rust-admin --features postgres
+ADMIN_TEST_DATABASE_URL=mysql://root@127.0.0.1/admin_test \
+    cargo test -p laravel-rust-admin --features mysql
+```
+
 ## Not there yet
 
-- PostgreSQL and MySQL are untested. The queries go through Laravel's query builder, but nothing has run on those drivers.
 - A form can't choose a related record. A foreign key is a plain number field for now.
 - No file uploads.
 - One panel per application.
 - Selecting rows selects the rows on the current page, not every row that matches.
-- A `Filter::select` compares its column as text.
+- A `Filter::select` compares its column as text. On a column that holds a number, PostgreSQL refuses that, so such a filter needs a `.query(..)` of its own.
 - The panel is in English only.
 
 ## Credits

@@ -113,7 +113,8 @@ use syn::{
 /// | `rows = 6`, `span_full` | A text area's height, and a field as wide as the form |
 ///
 /// `filter(..)` adds a filter on the field above the table: `filter(boolean)`,
-/// `filter(date_range)`, `filter(text)`, or `filter(select = ["draft", "published"])`.
+/// `filter(date_range)`, `filter(text)`, or `filter(select = ["draft", "published"])`. A `select`
+/// filter compares the field as text, so it suits a field that holds text, such as an enum.
 #[proc_macro_derive(AdminResource, attributes(admin))]
 pub fn derive_admin_resource(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);

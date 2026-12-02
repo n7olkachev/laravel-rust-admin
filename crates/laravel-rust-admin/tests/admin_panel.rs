@@ -1,5 +1,3 @@
-use laravel::config::database::ConnectionConfig;
-use laravel::db;
 use laravel::foundation::ApplicationBuilder;
 use laravel::model::{BelongsTo, create, model, update};
 use laravel::testing::prelude::*;
@@ -102,6 +100,17 @@ impl AdminResource for PostResource {
             ]))
             .filter(Filter::boolean("featured").label("Featured"))
             .filter(Filter::date_range("created_at").label("Created"))
+            // A select filter compares its column as text, and `views` is a number, so this one
+            // compares it itself.
+            .filter(
+                Filter::select("views")
+                    .label("Views")
+                    .options([("0", "None"), ("42", "Forty-two")])
+                    .query(|query, value| match value.parse::<i64>() {
+                        Ok(views) => query.filter(Post::views.eq(views)),
+                        Err(_) => query,
+                    }),
+            )
             .tab(TableTab::all("All posts"))
             .tab(
                 TableTab::new("published", "Published", |q| {
@@ -336,18 +345,39 @@ impl AdminResource for SortsByRelation {
     }
 }
 
+/// The database the tests run against: SQLite in memory, or the one `ADMIN_TEST_DATABASE_URL`
+/// names, such as `postgres://postgres@127.0.0.1/admin_test`. Another database needs its
+/// driver's feature too, as in `cargo test --features postgres`.
+fn database() -> (String, String) {
+    let url = std::env::var("ADMIN_TEST_DATABASE_URL").unwrap_or_else(|_| "sqlite::memory:".to_owned());
+    let connection = match url.split(':').next() {
+        Some("postgres" | "postgresql") => "postgres",
+        Some("mysql") => "mysql",
+        Some("mariadb") => "mariadb",
+        _ => "sqlite",
+    };
+
+    (connection.to_owned(), url)
+}
+
+/// An application with the panel, for a test that reads no records. It has no tables.
 fn configure_with_panel(panel: AdminPanel) -> ApplicationBuilder {
+    let (connection, url) = database();
+
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .with_config(|config, _| {
-            let mut connection = ConnectionConfig::new("sqlite::memory:");
-            connection.max_connections = 1;
-            config.database.default = "app".into();
-            config.database.add_connection("app", connection);
-        })
+        .with_envs([("DB_CONNECTION", connection), ("DATABASE_URL", url)])
         .with_providers(|providers| {
             providers.add(panel);
         })
+}
+
+/// The same application with a database of the test's own. It holds the tables of
+/// `tests/fixtures/migrations`, and what the test writes to it is rolled back.
+fn configure_with_database(panel: AdminPanel) -> ApplicationBuilder {
+    configure_with_panel(panel)
+        .with_migrations(laravel::db::migrations!("tests/fixtures/migrations"))
+        .refresh_database()
 }
 
 async fn current_user(_request: &Request) -> laravel::Result<Option<AdminUser>> {
@@ -384,50 +414,11 @@ fn create_app() -> Application {
         })
         .widget_for_request(requested_path);
 
-    configure_with_panel(panel).create()
-}
-
-async fn setup_schema() {
-    db::transaction(async |tx| {
-        tx.schema()
-            .create("posts", |table| {
-                table.id();
-                table.string("title");
-                table.string("slug");
-                table.string("status");
-                table.text("body").nullable();
-                table.big_integer("views").default(0);
-                table.boolean("featured").default(false);
-                table.timestamps();
-            })
-            .await?;
-        tx.schema()
-            .create("categories", |table| {
-                table.id();
-                table.string("name");
-                table.string("slug");
-                table.boolean("active").default(true);
-                table.timestamps();
-            })
-            .await?;
-        tx.schema()
-            .create("comments", |table| {
-                table.id();
-                table.foreign_id("post_id");
-                table.text("body");
-                table.timestamps();
-            })
-            .await?;
-        Ok(())
-    })
-    .await
-    .expect("schema creation should succeed");
+    configure_with_database(panel).create()
 }
 
 #[laravel::test(app = create_app)]
 async fn shell_assets_and_panel_schema_work(app: Application) {
-    setup_schema().await;
-
     // Root SPA shell renders HTML with bootstrap JSON & CSRF meta tag
     let shell = app.get("/admin").await;
     shell.assert_ok();
@@ -504,8 +495,6 @@ async fn the_derive_builds_a_resource_from_the_model_and_its_attributes(app: App
 
 #[laravel::test(app = create_app)]
 async fn a_search_also_looks_in_the_search_by_columns(app: Application) {
-    setup_schema().await;
-
     create!(Post {
         title: "Release notes",
         slug: "release-notes",
@@ -547,8 +536,6 @@ async fn a_search_also_looks_in_the_search_by_columns(app: Application) {
 
 #[laravel::test(app = create_app)]
 async fn a_dotted_column_reads_a_loaded_relationship(app: Application) {
-    setup_schema().await;
-
     let post = create!(Post {
         title: "Hello, world",
         slug: "hello-world",
@@ -608,7 +595,6 @@ fn two_resources_cannot_share_a_slug() {
 
 #[laravel::test(app = create_app)]
 async fn a_cross_site_write_needs_the_token_the_shell_renders(app: Application) {
-    setup_schema().await;
     let category = json!({ "name": "News", "slug": "news", "active": true });
 
     // A request from another site, without the session's token, is refused.
@@ -641,8 +627,6 @@ async fn a_cross_site_write_needs_the_token_the_shell_renders(app: Application) 
 
 #[laravel::test(app = create_app)]
 async fn full_crud_validation_search_filters_tabs_actions_and_csv(app: Application) {
-    setup_schema().await;
-
     // 1. Validation error (title too short) returns 422 JSON with field errors
     let invalid = app
         .post("/admin/api/resources/posts")
@@ -844,11 +828,10 @@ async fn the_shell_answers_with_or_without_a_trailing_slash(app: Application) {
 
 #[laravel::test(app = create_app)]
 async fn an_export_streams_every_row_and_defuses_spreadsheet_formulas(app: Application) {
-    setup_schema().await;
-
     // More rows than one export page holds, so the export has to stream several pages.
+    let mut first_key = None;
     for number in 0..1_203 {
-        create!(Post {
+        let post = create!(Post {
             title: format!("Post {number}"),
             slug: format!("post-{number}"),
             status: PostStatus::Draft,
@@ -858,6 +841,7 @@ async fn an_export_streams_every_row_and_defuses_spreadsheet_formulas(app: Appli
         })
         .await
         .unwrap();
+        first_key.get_or_insert(post.id);
     }
     create!(Post {
         title: "=HYPERLINK(\"https://evil.example\",\"Click\")",
@@ -882,7 +866,9 @@ async fn an_export_streams_every_row_and_defuses_spreadsheet_formulas(app: Appli
     let lines: Vec<&str> = csv.lines().collect();
     assert_eq!(lines[0], "ID,Title,Status,Views,Featured,Created");
     assert_eq!(lines.len(), 1 + 1_204, "the export holds the header and every row");
-    assert!(lines[1].starts_with("1,Post 0,draft,0,false,"));
+    // Keys keep counting from one test to the next on PostgreSQL and MySQL, so the first isn't 1.
+    let first_key = first_key.unwrap();
+    assert!(lines[1].starts_with(&format!("{first_key},Post 0,draft,0,false,")));
 
     // The formula is quoted as text, and the negative number stays a number.
     let formula = lines.last().unwrap();
@@ -930,8 +916,6 @@ async fn an_unprotected_panel_is_locked_outside_local_and_testing() {
 
 #[laravel::test(app = create_app)]
 async fn a_record_outside_the_resources_query_does_not_exist_for_the_request(app: Application) {
-    setup_schema().await;
-
     let post = |title: &'static str, status| {
         create!(Post {
             title,
@@ -1020,7 +1004,6 @@ async fn a_record_outside_the_resources_query_does_not_exist_for_the_request(app
 
 #[laravel::test(app = create_app)]
 async fn an_action_with_a_malformed_body_is_refused(app: Application) {
-    setup_schema().await;
     let post = create!(Post {
         title: "Hello",
         slug: "hello",
@@ -1057,8 +1040,6 @@ async fn an_action_with_a_malformed_body_is_refused(app: Application) {
 
 #[laravel::test(app = create_app)]
 async fn a_date_range_filter_keeps_the_records_between_two_dates(app: Application) {
-    setup_schema().await;
-
     for (slug, day) in [
         ("early", "2026-01-10"),
         ("middle", "2026-01-15"),
@@ -1102,6 +1083,63 @@ async fn a_date_range_filter_keeps_the_records_between_two_dates(app: Applicatio
     // A date that doesn't parse is no filter at all, not an error.
     assert_eq!(titles("yesterday..").await, ["early", "middle", "late"]);
     assert_eq!(titles("2026-13-45..2026-01-10").await, ["early"]);
+}
+
+/// The titles of the posts that a request for the posts table lists, oldest first.
+async fn listed_posts(app: &Application, query: &str) -> Vec<String> {
+    let list: serde_json::Value = app
+        .get(format!("/admin/api/resources/posts?sort=id&dir=asc&{query}"))
+        .header("accept", "application/json")
+        .await
+        .json();
+    list["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|record| record["title"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[laravel::test(app = create_app)]
+async fn a_search_takes_the_characters_of_a_like_pattern_as_they_are(app: Application) {
+    for title in ["100% off", "snake_case", "back\\slash", "O'Brien", "Plain"] {
+        create!(Post {
+            title,
+            slug: "post",
+            status: PostStatus::Draft,
+            body: None::<String>,
+        })
+        .await
+        .unwrap();
+    }
+
+    // `%` and `_` match any text in a `like` pattern. In a search they only match themselves.
+    assert_eq!(listed_posts(&app, "search=%25").await, ["100% off"]);
+    assert_eq!(listed_posts(&app, "search=_").await, ["snake_case"]);
+    assert_eq!(listed_posts(&app, "search=%5C").await, ["back\\slash"]);
+    assert_eq!(listed_posts(&app, "search=%27").await, ["O'Brien"]);
+    // A search ignores the case of ASCII letters on every database.
+    assert_eq!(listed_posts(&app, "search=PLAIN").await, ["Plain"]);
+}
+
+#[laravel::test(app = create_app)]
+async fn a_select_filter_with_a_query_of_its_own_compares_a_number(app: Application) {
+    for (title, views) in [("quiet", 0), ("busy", 42)] {
+        create!(Post {
+            title,
+            slug: title,
+            status: PostStatus::Draft,
+            body: None::<String>,
+            views,
+        })
+        .await
+        .unwrap();
+    }
+
+    assert_eq!(listed_posts(&app, "filter[views]=42").await, ["busy"]);
+    assert_eq!(listed_posts(&app, "filter[views]=0").await, ["quiet"]);
+    // The filter's query decides what a value that isn't a number means. This one ignores it.
+    assert_eq!(listed_posts(&app, "filter[views]=many").await, ["quiet", "busy"]);
 }
 
 /// Gives the response a Content Security Policy nonce, as an application with a policy would.
@@ -1218,7 +1256,7 @@ fn create_app_with_login() -> Application {
         .resource::<PostResource>()
         .resource::<GuardedCategories>();
 
-    configure_with_panel(panel)
+    configure_with_database(panel)
         .with_auth(|auth, _| {
             auth.session::<laravel::model::Users<User>>();
         })
@@ -1227,22 +1265,6 @@ fn create_app_with_login() -> Application {
 
 #[laravel::test(app = create_app_with_login)]
 async fn the_gate_reads_the_user_that_authenticate_logged_in(app: Application) {
-    db::transaction(async |tx| {
-        tx.schema()
-            .create("users", |table| {
-                table.id();
-                table.string("name");
-                table.string("email").unique();
-                table.boolean("is_admin").default(false);
-                table.string("password");
-                table.remember_token();
-                table.timestamps();
-            })
-            .await
-    })
-    .await
-    .unwrap();
-
     let admin = create!(User {
         name: "Ada",
         email: "ada@example.com",
@@ -1277,19 +1299,6 @@ async fn the_gate_reads_the_user_that_authenticate_logged_in(app: Application) {
     app.get("/admin").acting_as(&admin).await.assert_ok();
 
     // An input marked `#[validate(authenticated)]` accepts the admin's request.
-    db::transaction(async |tx| {
-        tx.schema()
-            .create("categories", |table| {
-                table.id();
-                table.string("name");
-                table.string("slug");
-                table.boolean("active").default(true);
-                table.timestamps();
-            })
-            .await
-    })
-    .await
-    .unwrap();
     app.post("/admin/api/resources/guarded-categories")
         .header("accept", "application/json")
         .acting_as(&admin)
@@ -1301,8 +1310,6 @@ async fn the_gate_reads_the_user_that_authenticate_logged_in(app: Application) {
 
 #[laravel::test(app = create_app)]
 async fn a_record_only_offers_the_actions_that_apply_to_it_and_that_the_user_may_run(app: Application) {
-    setup_schema().await;
-
     let draft = create!(Post {
         title: "Draft",
         slug: "draft",
@@ -1360,10 +1367,10 @@ async fn a_record_only_offers_the_actions_that_apply_to_it_and_that_the_user_may
 
 #[laravel::test(app = create_app)]
 async fn a_field_the_input_does_not_declare_is_never_written(app: Application) {
-    setup_schema().await;
-
     // `CategoryInput` declares `name`, `slug`, and `active`. The key and the timestamps belong to
-    // the model, so a request that names them changes neither.
+    // the model, so a request that names them changes neither. The key is the one the database
+    // gave the record, which isn't always 1: on PostgreSQL and MySQL, keys keep counting from one
+    // test to the next.
     let created = app
         .post("/admin/api/resources/categories")
         .header("accept", "application/json")
@@ -1371,34 +1378,35 @@ async fn a_field_the_input_does_not_declare_is_never_written(app: Application) {
             "name": "News",
             "slug": "news",
             "active": true,
-            "id": 999,
+            "id": 999_999,
             "created_at": "2001-01-01T00:00:00Z",
         }))
         .await;
     created.assert_created();
     let created: serde_json::Value = created.json();
+    let key = created["record"]["key"].as_str().unwrap().to_owned();
     let created_at = created["record"]["data"]["created_at"].as_str().unwrap().to_owned();
-    assert_eq!(created["record"]["data"]["id"], 1);
+    assert_ne!(key, "999999", "the key was written");
     assert!(!created_at.starts_with("2001"), "created_at was written: {created_at}");
 
     let updated = app
-        .patch("/admin/api/resources/categories/records/1")
+        .patch(format!("/admin/api/resources/categories/records/{key}"))
         .header("accept", "application/json")
         .json(json!({
             "name": "Stories",
             "slug": "stories",
             "active": false,
-            "id": 999,
+            "id": 999_999,
             "created_at": "2001-01-01T00:00:00Z",
         }))
         .await;
     updated.assert_ok();
     let updated: serde_json::Value = updated.json();
     assert_eq!(updated["record"]["data"]["name"], "Stories");
-    assert_eq!(updated["record"]["data"]["id"], 1);
+    assert_eq!(updated["record"]["key"], key.as_str());
     assert_eq!(updated["record"]["data"]["created_at"], created_at.as_str());
 
     let categories = Category::query().get().await.unwrap();
     assert_eq!(categories.len(), 1);
-    assert_eq!(categories[0].id, 1);
+    assert_eq!(categories[0].id.to_string(), key);
 }

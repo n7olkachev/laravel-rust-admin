@@ -1465,8 +1465,8 @@
               <span>of JavaScript in your application, and no Node toolchain. The frontend ships inside the crate.</span>
             </li>
             <li>
-              <strong>79 tests</strong>
-              <span>20 boot a real application on SQLite, and 59 cover the browser app's logic.</span>
+              <strong>81 tests</strong>
+              <span>22 boot a real application on SQLite, PostgreSQL and MySQL, and 59 cover the browser app's logic.</span>
             </li>
             <li>
               <strong>637 kB</strong>
@@ -2168,7 +2168,7 @@ fn mark_paid() -&gt; BulkAction&lt;Order&gt; {
             <div>
               <span class="path mono">crates/laravel-rust-admin/src/schema/</span>
               <span class="what">The builders for tables, forms and actions</span>
-              <span class="size">1,490 lines</span>
+              <span class="size">1,503 lines</span>
             </div>
             <div>
               <span class="path mono">crates/laravel-rust-admin/src/panel.rs</span>
@@ -2198,12 +2198,12 @@ fn mark_paid() -&gt; BulkAction&lt;Order&gt; {
             <div>
               <span class="path mono">crates/laravel-rust-admin-macros/</span>
               <span class="what"><code>#[derive(AdminResource)]</code></span>
-              <span class="size">810 lines</span>
+              <span class="size">811 lines</span>
             </div>
             <div>
               <span class="path mono">crates/laravel-rust-admin/tests/</span>
-              <span class="what">20 tests that boot a real application on in-memory SQLite</span>
-              <span class="size">1,404 lines</span>
+              <span class="what">22 tests that boot a real application on SQLite, PostgreSQL or MySQL</span>
+              <span class="size">1,468 lines</span>
             </div>
             <div>
               <span class="path mono">frontend/src/</span>
@@ -2290,7 +2290,7 @@ fn mark_paid() -&gt; BulkAction&lt;Order&gt; {
           <span class="eyebrow">Status</span>
           <h2>Where it stands</h2>
           <p class="lead">
-            A working panel, and early work. The API will change, and it has only run on SQLite so far.
+            A working panel, and early work. The API will change. Its tests run on SQLite, PostgreSQL and MySQL.
           </p>
 
           <div class="status">
@@ -2307,17 +2307,13 @@ fn mark_paid() -&gt; BulkAction&lt;Order&gt; {
                 <li>Light and dark, and a layout for phones</li>
               </ul>
               <p class="checked">
-                Checked by 20 tests that boot a real application, 59 unit tests of the
-                browser app, clippy, and a click through the demo in headless Chrome.
+                Checked by 22 tests that boot a real application on SQLite, PostgreSQL and MySQL, 59 unit tests
+                of the browser app, clippy, and a click through the demo in headless Chrome.
               </p>
             </div>
             <div class="card">
               <h3>Not there yet</h3>
               <ul class="todo">
-                <li>
-                  <strong>PostgreSQL and MySQL.</strong> The queries go through Laravel's query builder, but nothing
-                  has run on those drivers.
-                </li>
                 <li>
                   <strong>Choosing a related record in a form.</strong> A foreign key is a plain number field for now.
                 </li>
@@ -2326,7 +2322,10 @@ fn mark_paid() -&gt; BulkAction&lt;Order&gt; {
                 <li>
                   <strong>Selecting every matching row.</strong> A selection covers the rows on the current page.
                 </li>
-                <li><strong>Select filters on numbers.</strong> A select filter compares its column as text.</li>
+                <li>
+                  <strong>Select filters on numbers.</strong> A select filter compares its column as text, which
+                  PostgreSQL refuses for a number. Such a filter needs a query of its own.
+                </li>
                 <li><strong>Translations.</strong> The panel is in English only.</li>
               </ul>
             </div>
@@ -2386,7 +2385,7 @@ cargo run -p laravel-rust-admin-demo
                   <span>Copy</span>
                 </button>
               </div>
-              <pre><code class="language-shell"># 20 tests that boot a real application on in-memory SQLite.
+              <pre><code class="language-shell"># 22 tests that boot a real application on in-memory SQLite.
 cargo test -p laravel-rust-admin --features sqlite
 
 # The browser app: its 59 unit tests, then its bundle.

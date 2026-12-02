@@ -289,7 +289,20 @@ impl<M: Model> Filter<M> {
     ///
     /// The filter compares the column with the choice's value as text, which suits a column that
     /// holds text, such as an enum. For another kind of column, such as an integer key, compare
-    /// it yourself with [`query`](SelectFilterBuilder::query).
+    /// it yourself with [`query`](SelectFilterBuilder::query):
+    ///
+    /// ```ignore
+    /// Filter::select("priority")
+    ///     .options([("1", "Low"), ("2", "High")])
+    ///     .query(|query, value| match value.parse::<i64>() {
+    ///         Ok(priority) => query.filter(Ticket::priority.eq(priority)),
+    ///         Err(_) => query,
+    ///     })
+    /// ```
+    ///
+    /// Without a query of its own, such a filter fails on PostgreSQL, which doesn't compare a
+    /// number with text. MySQL turns the text into a number first, so a value that isn't one
+    /// matches `0`.
     #[must_use]
     pub fn select(name: impl Into<String>) -> SelectFilterBuilder<M> {
         let name = name.into();
