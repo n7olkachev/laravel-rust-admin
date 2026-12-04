@@ -372,11 +372,13 @@ fn configure_with_panel(panel: AdminPanel) -> ApplicationBuilder {
         })
 }
 
+laravel::db::migrations!(fn fixture_migrations = "tests/fixtures/migrations");
+
 /// The same application with a database of the test's own. It holds the tables of
 /// `tests/fixtures/migrations`, and what the test writes to it is rolled back.
 fn configure_with_database(panel: AdminPanel) -> ApplicationBuilder {
     configure_with_panel(panel)
-        .with_migrations(laravel::db::migrations!("tests/fixtures/migrations"))
+        .with_migrations(fixture_migrations())
         .refresh_database()
 }
 
