@@ -53,7 +53,7 @@ The frontend is built into the crate. Your application needs no Node toolchain, 
 The panel has a light and a dark appearance, and these screenshots show the one that matches yours. For a tour with more of them, and the code behind each, see [the project's page](https://n7olkachev.github.io/laravel-rust-admin/).
 
 > [!NOTE]
-> This is early work, and the API will change. The panel is built against `laravel-rust` 0.1, and its tests run on SQLite, PostgreSQL, and MySQL.
+> This is early work, and the API will change. The panel is built against `laravel-rust` 0.2, and its tests run on SQLite, PostgreSQL, and MySQL.
 
 ## Try the demo
 
